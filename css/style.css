@@ -51,6 +51,9 @@
   /* Transitions */
   --ease: cubic-bezier(0.25, 0.46, 0.45, 0.94);
   --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* Výška oznamovacího proužku nahoře (nastavuje JS, výchozí 0) */
+  --banner-h: 0px;
 }
 
 /* ============================================================
@@ -141,10 +144,10 @@ strong { color: var(--brown-dark); font-weight: 600; }
   padding: var(--space-2xl) 0;
 }
 
-/* Odsazení kotev pod fixní hlavičku při scrollu */
+/* Odsazení kotev pod fixní hlavičku při scrollu (+ případný proužek nahoře) */
 section[id],
 [id].section {
-  scroll-margin-top: 88px;
+  scroll-margin-top: calc(88px + var(--banner-h, 0px));
 }
 
 .section--cream  { background: var(--bg-cream); }
@@ -399,11 +402,51 @@ section[id],
   backdrop-filter: blur(16px) saturate(1.4);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
   border-bottom: 1px solid var(--border);
-  transition: box-shadow .3s var(--ease);
+  transition: box-shadow .3s var(--ease), top .3s var(--ease);
 }
 
 .header.is-scrolled {
   box-shadow: var(--shadow-md);
+}
+
+/* ============================================================
+   OZNAMOVACÍ PROUŽEK (aktuality nahoře)
+   ============================================================ */
+.site-banner {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 950;                 /* nad hlavičkou (900), pod modalem (1000) */
+  padding: 11px 0;
+  text-align: center;
+  box-shadow: 0 4px 16px rgba(44,26,14,.22);
+  animation: banner-in .4s var(--ease);
+}
+
+.site-banner__inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.site-banner__text {
+  font-family: var(--font-body);
+  font-weight: 600;
+  font-size: clamp(14px, 1.5vw, 16.5px);
+  line-height: 1.35;
+  letter-spacing: .01em;
+}
+
+.site-banner--cervena { background: #B3261E; color: #fff; }
+.site-banner--hneda   { background: var(--brown-dark); color: var(--beige-cream); }
+.site-banner--zelena  { background: #2E7D46; color: #fff; }
+
+/* Fixní hlavičku posuň pod proužek */
+.has-banner .header { top: var(--banner-h); }
+
+@keyframes banner-in {
+  from { transform: translateY(-100%); }
+  to   { transform: translateY(0); }
 }
 
 .header__inner {
