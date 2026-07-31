@@ -4,52 +4,72 @@
    OZNÁMENÍ / AKTUALITY — proužek nahoře řízený Google tabulkou
    ============================================================
 
-   JAK NAPOJIT TABULKU (jednorázově):
-   1) V Google tabulce: Soubor → Sdílet → Publikovat na web
-   2) Vlevo vyber list "salon-lena-aktuality", vpravo formát "Hodnoty
-      oddělené čárkami (.csv)" → Publikovat
-   3) Zkopíruj vygenerovanou adresu (končí na ...output=csv)
-   4) Vlož ji níže do AKTUALITY_CSV_URL (mezi uvozovky)
-
    Tabulka má sloupce:  zprava | zobrazit | barva
      - zprava   = text, který se ukáže nahoře
      - zobrazit = "ano" (ukázat) nebo "ne" (schovat)
-     - barva    = cervena | hneda | zelena  (prázdné = cervena)
+     - barva    = cervena | hneda | zelena
+                  (funguje i s diakritikou: červená / hnědá / zelená;
+                   prázdné = cervena)
 
-   Když je URL prázdné, chybné nebo zobrazit=ne, proužek se prostě
-   neukáže a web funguje dál úplně stejně.
+   DVA ZDROJE DAT (zkouší se v tomto pořadí):
+   1) GVIZ  = načítá skoro OKAMŽITĚ. Vyžaduje, aby tabulka byla sdílená
+      "Kdokoli, kdo má odkaz → Čtenář" (Sdílet → Obecný přístup).
+   2) CSV   = publikované "Publikovat na web". Funguje vždy, ale Google
+      ho aktualizuje s cache ~5 minut.
+
+   Když GVIZ není dostupný (tabulka není sdílená), kód se sám vrátí k CSV.
+   Když je vše prázdné, chybné nebo zobrazit=ne, proužek se neukáže a web
+   funguje dál úplně stejně.
    ============================================================ */
 
+// 1) Publikované CSV (Soubor → Sdílet → Publikovat na web → list → CSV):
 const AKTUALITY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTBexlwOA-vUHW_laMQufRS7ZjuwMjIBY7SC7zuuRFGfbFixd4QqADD9MiMk7fgr8oX-LmrQKWKzzqP/pub?gid=180310019&single=true&output=csv';
 
+// 2) GVIZ (živé, near-instant) — nech prázdné, pokud nechceš / tabulka není sdílená.
+//    Formát: https://docs.google.com/spreadsheets/d/{ID_TABULKY}/gviz/tq?tqx=out:csv&gid={GID}
+const AKTUALITY_GVIZ_URL = 'https://docs.google.com/spreadsheets/d/1QJFMDKv_EkArykYS5bOcNyhOSHIWaatndyEyHLLigVg/gviz/tq?tqx=out:csv&gid=180310019';
+
 (function () {
-  if (!AKTUALITY_CSV_URL) return;
+  const SOURCES = [AKTUALITY_GVIZ_URL, AKTUALITY_CSV_URL].filter(Boolean);
+  if (!SOURCES.length) return;
 
-  fetch(AKTUALITY_CSV_URL, { cache: 'no-store' })
-    .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
-    .then(function (csv) {
-      const rows = parseCSV(csv);
-      if (rows.length < 2) return;
+  tryNext(0);
 
-      const header = rows[0].map(function (h) { return h.trim().toLowerCase(); });
-      const iZprava = header.indexOf('zprava');
-      const iZobrazit = header.indexOf('zobrazit');
-      const iBarva = header.indexOf('barva');
-      if (iZprava < 0) return;
+  function tryNext(i) {
+    if (i >= SOURCES.length) return;
+    const sep = SOURCES[i].indexOf('?') >= 0 ? '&' : '?';
+    fetch(SOURCES[i] + sep + '_=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : Promise.reject(r.status); })
+      .then(function (csv) {
+        if (!render(csv)) { tryNext(i + 1); } // nevalidní zdroj → zkus další
+      })
+      .catch(function () { tryNext(i + 1); });
+  }
 
-      for (let i = 1; i < rows.length; i++) {
-        const row = rows[i];
-        const zprava = (row[iZprava] || '').trim();
-        const zobrazit = (iZobrazit >= 0 ? (row[iZobrazit] || '') : 'ano').trim().toLowerCase();
-        const barva = (iBarva >= 0 ? (row[iBarva] || '') : '').trim().toLowerCase();
-        const zobrazitOK = ['ano', 'yes', '1', 'true', 'x'].indexOf(zobrazit) !== -1;
-        if (zprava && zobrazitOK) {
-          showBanner(zprava, barva);
-          return;
-        }
+  // Vrátí true, pokud je zdroj platná tabulka (i když se nemá nic zobrazit).
+  // Vrátí false, pokud to není naše tabulka (např. HTML z nedostupného gviz) → fallback.
+  function render(csv) {
+    const rows = parseCSV(csv);
+    if (rows.length < 2) return false;
+
+    const header = rows[0].map(norm);
+    const iZprava = header.indexOf('zprava');
+    const iZobrazit = header.indexOf('zobrazit');
+    const iBarva = header.indexOf('barva');
+    if (iZprava < 0) return false;
+
+    for (let i = 1; i < rows.length; i++) {
+      const row = rows[i];
+      const zprava = (row[iZprava] || '').trim();
+      const zobrazit = norm(iZobrazit >= 0 ? (row[iZobrazit] || '') : 'ano');
+      const barva = norm(iBarva >= 0 ? (row[iBarva] || '') : '');
+      if (zprava && ['ano', 'yes', '1', 'true', 'x'].indexOf(zobrazit) !== -1) {
+        showBanner(zprava, barva);
+        return true;
       }
-    })
-    .catch(function () { /* tiše — web běží dál bez proužku */ });
+    }
+    return true; // tabulka platná, jen se nic nezobrazuje (zobrazit=ne) → NEfallbackuj
+  }
 
   function showBanner(text, barva) {
     const barvaOK = ['cervena', 'hneda', 'zelena'].indexOf(barva) !== -1 ? barva : 'cervena';
@@ -78,6 +98,11 @@ const AKTUALITY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTBex
     window.addEventListener('resize', setH, { passive: true });
     window.addEventListener('load', setH);
     if (document.fonts && document.fonts.ready) { document.fonts.ready.then(setH); }
+  }
+
+  // malá → bez diakritiky → oříznuté mezery (aby fungovalo "Červená", "ANO" apod.)
+  function norm(s) {
+    return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   }
 
   /* Minimální, ale korektní CSV parser — zvládá uvozovky i čárky uvnitř textu */
