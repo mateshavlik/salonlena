@@ -1,7 +1,7 @@
 'use strict';
 
 /* ============================================================
-   OZNÁMENÍ / AKTUALITY — proužek nahoře řízený Google tabulkou
+   OZNÁMENÍ / AKTUALITY: proužek nahoře řízený Google tabulkou
    ============================================================
 
    Tabulka má sloupce:  zprava | zobrazit | barva
@@ -25,7 +25,7 @@
 // 1) Publikované CSV (Soubor → Sdílet → Publikovat na web → list → CSV):
 const AKTUALITY_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vTBexlwOA-vUHW_laMQufRS7ZjuwMjIBY7SC7zuuRFGfbFixd4QqADD9MiMk7fgr8oX-LmrQKWKzzqP/pub?gid=180310019&single=true&output=csv';
 
-// 2) GVIZ (živé, near-instant) — nech prázdné, pokud nechceš / tabulka není sdílená.
+// 2) GVIZ (živé, near-instant): nech prázdné, pokud nechceš / tabulka není sdílená.
 //    Formát: https://docs.google.com/spreadsheets/d/{ID_TABULKY}/gviz/tq?tqx=out:csv&gid={GID}
 const AKTUALITY_GVIZ_URL = 'https://docs.google.com/spreadsheets/d/1QJFMDKv_EkArykYS5bOcNyhOSHIWaatndyEyHLLigVg/gviz/tq?tqx=out:csv&gid=180310019';
 
@@ -105,7 +105,7 @@ const AKTUALITY_GVIZ_URL = 'https://docs.google.com/spreadsheets/d/1QJFMDKv_EkAr
     return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   }
 
-  /* Minimální, ale korektní CSV parser — zvládá uvozovky i čárky uvnitř textu */
+  /* Minimální, ale korektní CSV parser: zvládá uvozovky i čárky uvnitř textu */
   function parseCSV(text) {
     const rows = [];
     let row = [], field = '', inQuotes = false;

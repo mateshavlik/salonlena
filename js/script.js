@@ -1,7 +1,7 @@
 'use strict';
 
 /* ============================================================
-   HEADER — scroll shadow + active nav link
+   HEADER: scroll shadow + active nav link
    ============================================================ */
 const header   = document.getElementById('header');
 const navLinks = document.querySelectorAll('.header__nav a');
@@ -108,7 +108,7 @@ const allItems     = Array.from(document.querySelectorAll('.gallery__item'));
 const lbCounter    = document.getElementById('lb-counter');
 let currentIndex   = 0;
 
-// Aktuálně viditelné položky (dle filtru) — jen v nich lightbox naviguje
+// Aktuálně viditelné položky (dle filtru): jen v nich lightbox naviguje
 function visibleItems() {
   return allItems.filter(el => !el.hidden);
 }
