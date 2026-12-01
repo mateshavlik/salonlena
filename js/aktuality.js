@@ -63,6 +63,7 @@ const AKTUALITY_GVIZ_URL = 'https://docs.google.com/spreadsheets/d/1QJFMDKv_EkAr
       const zprava = (row[iZprava] || '').trim();
       const zobrazit = norm(iZobrazit >= 0 ? (row[iZobrazit] || '') : 'ano');
       const barva = norm(iBarva >= 0 ? (row[iBarva] || '') : '');
+      if (jeDocasneSkryta(zprava)) continue;
       if (zprava && ['ano', 'yes', '1', 'true', 'x'].indexOf(zobrazit) !== -1) {
         showBanner(zprava, barva);
         return true;
@@ -98,6 +99,14 @@ const AKTUALITY_GVIZ_URL = 'https://docs.google.com/spreadsheets/d/1QJFMDKv_EkAr
     window.addEventListener('resize', setH, { passive: true });
     window.addEventListener('load', setH);
     if (document.fonts && document.fonts.ready) { document.fonts.ready.then(setH); }
+  }
+
+  // Dočasně skryto 1. 12. 2026 (Matěj): zpráva o zavření salonu 3.11. až 23.11. už neplatí,
+  // v tabulce ale pořád svítí zobrazit=ano. Skrývá jen tuhle jednu zprávu, každá jiná se ukáže.
+  // Až se zpráva v tabulce změní nebo dostane zobrazit=ne, tahle funkce se může smazat.
+  function jeDocasneSkryta(text) {
+    const t = norm(text).replace(/\s+/g, '');
+    return t.indexOf('3.11.') !== -1 && t.indexOf('23.11.') !== -1 && t.indexOf('zavreno') !== -1;
   }
 
   // malá → bez diakritiky → oříznuté mezery (aby fungovalo "Červená", "ANO" apod.)
